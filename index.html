@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>h1-shodan-recon · dashboard</title>
+<style>
+:root{
+  --bg:#0e1116;--panel:#161b22;--border:#273040;--fg:#e6edf3;--muted:#8b949e;
+  --accent:#3fb950;--new:#ffd33d;
+  --crit:#f85149;--high:#ff7b72;--med:#d29922;--low:#58a6ff;--info:#6e7681;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--fg)}
+a{color:var(--low)}
+header{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid var(--border)}
+header h1{margin:0;font-size:18px;color:var(--accent)}
+.tag{color:var(--muted);font-size:12px}
+.grow{flex:1}
+button{cursor:pointer;background:var(--accent);color:#0e1116;border:0;border-radius:7px;padding:8px 12px;font-weight:700}
+button.ghost{background:transparent;color:var(--fg);border:1px solid var(--border)}
+button:disabled{opacity:.5;cursor:default}
+input,select{padding:7px 9px;background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:7px}
+/* login */
+#login{max-width:520px;margin:9vh auto;padding:26px;background:var(--panel);border:1px solid var(--border);border-radius:12px}
+#login h2{margin:0 0 6px}
+#login p.muted,.note{color:var(--muted);font-size:12.5px}
+#login label{display:block;margin:14px 0 4px;font-size:13px;color:var(--muted)}
+#login input{width:100%}
+.row{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+#err{color:var(--crit);font-size:13px;min-height:18px;margin-top:10px}
+#app{display:none}
+.whatsnew{margin:16px 24px 0;padding:12px 16px;border-radius:10px;border:1px solid var(--border);background:#1b1a0e}
+.whatsnew b{color:var(--new)}
+main{display:grid;grid-template-columns:300px 1fr;gap:16px;padding:16px 24px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px}
+.panel h2{margin:0 0 10px;font-size:14px}
+.run{padding:9px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;cursor:pointer}
+.run:hover{background:#1b222c}.run.active{border-color:var(--accent)}
+.run .when{font-size:13px;font-weight:600}
+.run .meta{font-size:11px;color:var(--muted);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 7px;border-radius:9px;font-size:10px;font-weight:700;color:#0e1116}
+.badge.new{background:var(--new)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%}
+.dot.critical{background:var(--crit)}.dot.high{background:var(--high)}
+.dot.medium{background:var(--med)}.dot.low{background:var(--low)}.dot.info{background:var(--info)}
+.filters{display:flex;gap:10px;align-items:end;margin-bottom:12px;flex-wrap:wrap}
+.filters label.chk{display:flex;gap:6px;align-items:center;color:var(--fg);font-size:13px}
+.summary{color:var(--muted);font-size:12px;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+tr:hover td{background:#1b222c}
+tr.isnew td{background:#1e1c0b}tr.isnew:hover td{background:#26230d}
+.sev{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;color:#0e1116}
+.sev-critical{background:var(--crit)}.sev-high{background:var(--high)}
+.sev-medium{background:var(--med)}.sev-low{background:var(--low)}.sev-info{background:var(--info);color:var(--fg)}
+.newtag{background:var(--new);color:#0e1116;font-weight:700;font-size:10px;padding:1px 6px;border-radius:9px;margin-left:6px}
+#toast{position:fixed;right:18px;bottom:18px;background:#1b222c;border:1px solid var(--border);padding:10px 14px;border-radius:8px;display:none;max-width:360px}
+footer{padding:14px 24px;color:var(--muted);font-size:12px;border-top:1px solid var(--border)}
+.scanbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.scanbar input{width:150px}
+</style>
+</head>
+<body>
+
+<!-- ---------------- login ---------------- -->
+<div id="login">
+  <h2>🔐 h1-shodan-recon dashboard</h2>
+  <p class="muted">This page holds no data and no token. It reads the bot's
+  findings straight from your <b>private</b> repo using a token that stays
+  <b>only in this browser</b>. Nothing is sent anywhere except api.github.com.</p>
+
+  <label>Private data repo (owner/repo)</label>
+  <input id="repo" placeholder="tiny8877/h1-shodan-recon" value="tiny8877/h1-shodan-recon" />
+
+  <label>Fine-grained GitHub token</label>
+  <input id="token" type="password" placeholder="github_pat_..." autocomplete="off" />
+  <p class="note">Create one at GitHub → Settings → Developer settings →
+  Fine-grained tokens → <b>Only select repositories: h1-shodan-recon</b> →
+  Repository permissions: <b>Contents: Read-only</b> (and <b>Actions: Read and
+  write</b> if you want to launch scans from here).</p>
+
+  <div class="row">
+    <label class="chk" style="display:flex;gap:6px;align-items:center;color:var(--fg)">
+      <input type="checkbox" id="remember" /> remember on this device
+    </label>
+    <span class="grow"></span>
+    <button id="connect">Connect</button>
+  </div>
+  <div id="err"></div>
+</div>
+
+<!-- ---------------- app ---------------- -->
+<div id="app">
+  <header>
+    <h1>h1-shodan-recon</h1>
+    <span class="tag">findings timeline &middot; read live from your private repo</span>
+    <span class="grow"></span>
+    <span id="who" class="tag"></span>
+    <button class="ghost" id="refresh">Refresh</button>
+    <button class="ghost" id="logout">Log out</button>
+  </header>
+
+  <div id="whatsnew" class="whatsnew" style="display:none"></div>
+
+  <main>
+    <section class="panel">
+      <h2>Run a scan</h2>
+      <div class="scanbar">
+        <input id="scanProgram" placeholder="program (optional)" />
+        <input id="scanMax" type="number" min="1" value="50" title="max hosts/program" />
+        <button id="scanBtn">Run now</button>
+      </div>
+      <p class="note" id="scanNote">Needs Actions: Read &amp; write on the token.</p>
+      <h2 style="margin-top:14px">Recent workflow runs</h2>
+      <div id="wruns" class="note">—</div>
+      <h2 style="margin-top:14px">Runs</h2>
+      <div id="runs"></div>
+    </section>
+
+    <section class="panel">
+      <h2 id="runTitle">Findings</h2>
+      <p id="summary" class="summary"></p>
+      <div class="filters">
+        <label>Severity
+          <select id="sevFilter">
+            <option value="">all</option>
+            <option>critical</option><option>high</option>
+            <option>medium</option><option>low</option><option>info</option>
+          </select>
+        </label>
+        <input id="search" placeholder="filter host / program / CVE" />
+        <label class="chk"><input type="checkbox" id="onlyNew" /> only new</label>
+      </div>
+      <table>
+        <thead><tr>
+          <th>Sev</th><th>Program</th><th>Host</th><th>IP</th>
+          <th>Type</th><th>CVE</th><th>CVSS</th><th>First seen</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>Decrypted/fetched client-side with your token &middot; this public page stores nothing. Every finding is a candidate &mdash; verify before you report.</footer>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $=(s)=>document.querySelector(s);
+const API="https://api.github.com";
+const esc=(s)=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=(iso)=>{if(!iso)return"-";const d=new Date(iso);return isNaN(d)?iso:d.toLocaleString();};
+let repo="",token="",index=[],current=null;
+
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",4500);}
+
+async function gh(path,opts={}){
+  const r=await fetch(API+path,{...opts,headers:{Authorization:"Bearer "+token,
+    Accept:opts.accept||"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(opts.headers||{})}});
+  if(!r.ok&&r.status!==204){let m=r.status+" "+r.statusText;try{m+=": "+(await r.json()).message;}catch{}throw new Error(m);}
+  return r;
+}
+// raw file from the private repo (404 if missing / no access)
+async function raw(path){
+  return (await gh(`/repos/${repo}/contents/${encodeURI(path)}?ref=main`,{accept:"application/vnd.github.raw+json"})).json();
+}
+
+// ---------------- connect ----------------
+$("#connect").onclick=connect;
+$("#token").addEventListener("keydown",e=>{if(e.key==="Enter")connect();});
+async function connect(){
+  $("#err").textContent="";
+  repo=$("#repo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\.git$/,"");
+  token=$("#token").value.trim();
+  if(!repo||!token){$("#err").textContent="Enter the repo and a token.";return;}
+  $("#connect").disabled=true;
+  try{
+    const me=await (await gh("/user")).json();
+    $("#who").textContent="@"+me.login;
+    if($("#remember").checked){localStorage.setItem("hs_repo",repo);localStorage.setItem("hs_token",token);}
+    else{sessionStorage.setItem("hs_token",token);localStorage.setItem("hs_repo",repo);}
+    $("#login").style.display="none";$("#app").style.display="block";
+    await loadAll();
+  }catch(e){
+    $("#err").textContent="Could not connect: "+e.message;
+    $("#connect").disabled=false;
+  }
+}
+
+$("#logout").onclick=()=>{localStorage.removeItem("hs_token");sessionStorage.removeItem("hs_token");location.reload();};
+$("#refresh").onclick=()=>loadAll().catch(e=>toast(e.message));
+
+// ---------------- load history ----------------
+async function loadAll(){
+  try{index=await raw("history/index.json");}
+  catch(e){
+    if(String(e.message).startsWith("404")){index=[];}
+    else throw e;
+  }
+  if(!Array.isArray(index))index=[];
+  renderRuns();
+  loadWorkflowRuns().catch(()=>{});
+  if(!index.length){
+    $("#summary").textContent="No runs in history/ yet. Launch a scan or wait for the scheduled run.";
+    $("#rows").innerHTML="";$("#runTitle").textContent="Findings";
+    return;
+  }
+  const latest=index[0];
+  if(latest.new_count>0){
+    $("#whatsnew").style.display="block";
+    $("#whatsnew").innerHTML=`<b>${latest.new_count} new finding(s)</b> in the latest run (${fmt(latest.generated)}). New rows are highlighted below.`;
+  }else{$("#whatsnew").style.display="none";}
+  loadRun(index[0].run);
+}
+
+function sevDots(c){
+  return ["critical","high","medium","low","info"].filter(s=>(c&&c[s])>0)
+    .map(s=>`<span class="dot ${s}" title="${s}: ${c[s]}"></span>`).join("");
+}
+function renderRuns(){
+  const box=$("#runs");box.innerHTML="";
+  if(!index.length){box.innerHTML="<p class='note'>—</p>";return;}
+  index.forEach(r=>{
+    const total=(r.stats&&r.stats.findings)||0;
+    const div=document.createElement("div");
+    div.className="run"+(current&&current.run===r.run?" active":"");
+    div.innerHTML=`<div class="when">${fmt(r.generated)}</div>
+      <div class="meta"><span>${total} findings</span>
+      ${r.new_count>0?`<span class="badge new">${r.new_count} new</span>`:""}
+      ${sevDots(r.sev_counts)}</div>`;
+    div.onclick=()=>loadRun(r.run).catch(e=>toast(e.message));
+    box.appendChild(div);
+  });
+}
+async function loadRun(run){
+  try{current=await raw(`history/runs/${run}.json`);}
+  catch(e){toast("load run: "+e.message);return;}
+  const s=current.stats||{};
+  $("#runTitle").textContent="Findings · "+fmt(current.generated);
+  $("#summary").textContent=
+    `programs ${s.programs||0} · in-scope hosts ${s.hosts_in_scope||0} `+
+    `· dropped ${s.hosts_dropped||0} · with data ${s.hosts_with_data||0} `+
+    `· findings ${s.findings||0} · new ${current.new_count||0}`;
+  renderRuns();render();
+}
+["#sevFilter","#search","#onlyNew"].forEach(s=>$(s).addEventListener("input",render));
+function render(){
+  const tb=$("#rows");tb.innerHTML="";if(!current)return;
+  const sev=$("#sevFilter").value,q=$("#search").value.toLowerCase(),onlyNew=$("#onlyNew").checked;
+  (current.findings||[]).filter(f=>{
+    if(sev&&f.severity!==sev)return false;
+    if(onlyNew&&!f.new)return false;
+    if(q&&![f.program,f.host,f.ip,f.cve,f.type].join(" ").toLowerCase().includes(q))return false;
+    return true;
+  }).forEach(f=>{
+    const tr=document.createElement("tr");
+    if(f.new)tr.className="isnew";
+    tr.title=f.summary||"";
+    tr.innerHTML=
+      `<td><span class="sev sev-${f.severity}">${f.severity}</span></td>`+
+      `<td>${esc(f.program)}</td>`+
+      `<td>${esc(f.host)}${f.new?'<span class="newtag">NEW</span>':''}</td>`+
+      `<td>${esc(f.ip)}</td><td>${esc(f.type)}</td><td>${esc(f.cve||"-")}</td>`+
+      `<td>${f.cvss??"-"}</td><td>${fmt(f.first_seen)}</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+// ---------------- workflow: status + launch ----------------
+async function loadWorkflowRuns(){
+  const box=$("#wruns");
+  try{
+    const r=await (await gh(`/repos/${repo}/actions/runs?per_page=8`)).json();
+    if(!r.workflow_runs||!r.workflow_runs.length){box.textContent="no runs yet";return;}
+    box.innerHTML="";
+    for(const w of r.workflow_runs){
+      const st=w.status==="completed"?(w.conclusion||"done"):w.status;
+      const d=document.createElement("div");
+      d.innerHTML=`<a href="${w.html_url}" target="_blank" rel="noopener">${esc(w.name)}</a> · ${esc(st)} · ${fmt(w.created_at)}`;
+      box.appendChild(d);
+    }
+  }catch(e){box.textContent="runs: "+e.message;}
+}
+$("#scanBtn").onclick=async()=>{
+  const inputs={};
+  const p=$("#scanProgram").value.trim();if(p)inputs.program=p;
+  const m=$("#scanMax").value.trim();if(m)inputs.max_hosts=m;
+  $("#scanBtn").disabled=true;
+  try{
+    await gh(`/repos/${repo}/actions/workflows/recon.yml/dispatches`,
+      {method:"POST",body:JSON.stringify({ref:"main",inputs})});
+    toast("Scan started. It will appear in Recent workflow runs, then in Runs when it finishes.");
+    setTimeout(()=>loadWorkflowRuns().catch(()=>{}),3000);
+  }catch(e){toast("Could not start scan: "+e.message+" (token needs Actions: write)");}
+  finally{$("#scanBtn").disabled=false;}
+};
+
+// ---------------- restore session ----------------
+(function restore(){
+  const savedRepo=localStorage.getItem("hs_repo");
+  if(savedRepo)$("#repo").value=savedRepo;
+  const tok=localStorage.getItem("hs_token")||sessionStorage.getItem("hs_token");
+  if(tok){$("#token").value=tok;if(localStorage.getItem("hs_token"))$("#remember").checked=true;connect();}
+})();
+</script>
+</body>
+</html>
