@@ -116,7 +116,10 @@ footer{padding:14px 24px;color:var(--muted);font-size:12px;border-top:1px solid 
         <input id="scanMax" type="number" min="1" value="50" title="max hosts/program" />
         <button id="scanBtn">Run now</button>
       </div>
-      <p class="note" id="scanNote">Needs Actions: Read &amp; write on the token.</p>
+      <label class="chk" style="display:flex;gap:6px;align-items:center;color:var(--fg);font-size:13px;margin-bottom:6px">
+        <input type="checkbox" id="scanForce" /> force (re-scan even if one already ran today)
+      </label>
+      <p class="note" id="scanNote">Needs Actions: Read &amp; write on the token. One scan per day — a same-day run is skipped unless you tick force.</p>
       <h2 style="margin-top:14px">Recent workflow runs</h2>
       <div id="wruns" class="note">—</div>
       <h2 style="margin-top:14px">Runs</h2>
@@ -315,6 +318,7 @@ $("#scanBtn").onclick=async()=>{
   const inputs={};
   const p=$("#scanProgram").value.trim();if(p)inputs.program=p;
   const m=$("#scanMax").value.trim();if(m)inputs.max_hosts=m;
+  if($("#scanForce").checked)inputs.force=true;
   $("#scanBtn").disabled=true;
   try{
     await gh(`/repos/${repo}/actions/workflows/recon.yml/dispatches`,
